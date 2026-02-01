@@ -4,8 +4,11 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue.svg)](https://www.typescriptlang.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-15-black.svg)](https://nextjs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Demo](https://img.shields.io/badge/Demo-Live-green.svg)](https://devmetrics-three.vercel.app)
 
 A GitHub analytics dashboard for developers who want data-driven insights into their coding patterns.
+
+**[Live Demo](https://devmetrics-three.vercel.app)**
 
 ![Dashboard Preview](./docs/dashboard-preview.png)
 
