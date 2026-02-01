@@ -1,0 +1,185 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model User {
+  id            String        @id @default(cuid())
+  githubId      String        @unique
+  username      String
+  name          String?
+  email         String?       @unique
+  emailVerified DateTime?
+  avatarUrl     String?
+  image         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  accounts      Account[]
+  repositories  Repository[]
+  sessions      Session[]
+  metrics       UserMetrics[]
+}
+
+model Repository {
+  id                String        @id @default(cuid())
+  githubId          Int           @unique
+  name              String
+  fullName          String
+  description       String?
+  language          String?
+  stargazersCount   Int           @default(0)
+  forksCount        Int           @default(0)
+  openIssuesCount   Int           @default(0)
+  hasReadme         Boolean       @default(false)
+  hasContributing   Boolean       @default(false)
+  hasSecurityPolicy Boolean       @default(false)
+  userId            String
+  syncedAt          DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  commits           Commit[]
+  issues            Issue[]
+  pullRequests      PullRequest[]
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Commit {
+  id           String     @id @default(cuid())
+  sha          String     @unique
+  message      String
+  authorLogin  String?
+  repositoryId String
+  additions    Int        @default(0)
+  deletions    Int        @default(0)
+  committedAt  DateTime
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@index([repositoryId])
+  @@index([authorLogin])
+  @@index([committedAt])
+}
+
+model PullRequest {
+  id           String     @id @default(cuid())
+  number       Int
+  title        String
+  state        PRState
+  authorLogin  String?
+  repositoryId String
+  additions    Int        @default(0)
+  deletions    Int        @default(0)
+  createdAt    DateTime
+  mergedAt     DateTime?
+  closedAt     DateTime?
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  reviews      Review[]
+
+  @@unique([repositoryId, number])
+  @@index([repositoryId])
+  @@index([authorLogin])
+  @@index([state])
+}
+
+model Review {
+  id            String      @id @default(cuid())
+  pullRequestId String
+  reviewerLogin String?
+  state         ReviewState
+  body          String?
+  submittedAt   DateTime
+  pullRequest   PullRequest @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+
+  @@index([pullRequestId])
+  @@index([reviewerLogin])
+}
+
+model Issue {
+  id           String     @id @default(cuid())
+  number       Int
+  title        String
+  state        IssueState
+  authorLogin  String?
+  repositoryId String
+  createdAt    DateTime
+  closedAt     DateTime?
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@unique([repositoryId, number])
+  @@index([repositoryId])
+  @@index([state])
+}
+
+model UserMetrics {
+  id           String   @id @default(cuid())
+  userId       String
+  date         DateTime @db.Date
+  commits      Int      @default(0)
+  prsOpened    Int      @default(0)
+  prsMerged    Int      @default(0)
+  reviewsGiven Int      @default(0)
+  linesAdded   Int      @default(0)
+  linesRemoved Int      @default(0)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId])
+  @@index([date])
+}
+
+enum PRState {
+  OPEN
+  CLOSED
+  MERGED
+}
+
+enum ReviewState {
+  APPROVED
+  CHANGES_REQUESTED
+  COMMENTED
+  DISMISSED
+}
+
+enum IssueState {
+  OPEN
+  CLOSED
+}
